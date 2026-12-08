@@ -10,6 +10,27 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+func suppressEquivalentChannelConfig(key, old, next string, d *schema.ResourceData) bool {
+	if d.Get("channel_type") == "email" {
+		return suppressEquivalentEmailConfig(key, old, next, d)
+	}
+	oldType, newType := d.GetChange("channel_type")
+	if d.Get("channel_type") != "mattermost" || (oldType != "" && oldType != newType) {
+		return false
+	}
+	var before, after map[string]interface{}
+	if json.Unmarshal([]byte(old), &before) != nil || before == nil ||
+		json.Unmarshal([]byte(next), &after) != nil || after == nil {
+		return false
+	}
+	// Ignore a generated, unreadable callback secret only when HCL leaves it
+	// to IR. Explicit credentials and all other changes must still cause drift.
+	if _, configured := after["callback_secret"]; !configured && before["callback_secret"] == incidentRelaySecretPlaceholder {
+		delete(before, "callback_secret")
+	}
+	return reflect.DeepEqual(before, after)
+}
+
 // suppressEquivalentEmailConfig recognizes the normalization performed by IR
 // 2.4's normalize_email_recipient_config. It is deliberately scoped to email:
 // recipient-like keys in other channel types must remain ordinary JSON values.

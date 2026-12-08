@@ -53,3 +53,6 @@ return an error.
 The data source deliberately does not expose `config_json`. IncidentRelay masks
 stored channel secrets, so API responses cannot reconstruct a usable channel
 configuration.
+
+`template_id` exports the shared notification template ID on IR 2.6+, or zero
+when no template is assigned.

@@ -32,3 +32,5 @@ more filters.
 - `telegram_user_id` (String) Telegram user ID.
 - `slack_user_id` (String) Slack user ID.
 - `mattermost_user_id` (String) Mattermost user ID.
+
+`max_user_id` exports the MAX contact on IR 2.6+, or an empty string when unset.

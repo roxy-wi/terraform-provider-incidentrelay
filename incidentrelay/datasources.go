@@ -70,13 +70,14 @@ func datasourceTeam() *schema.Resource {
 		optString("description", "Team description."),
 		computedString("group_slug", "Owner group slug."),
 		computedString("group_name", "Owner group name."),
+		computedString("classification_policy", "Team classification policy (IR 2.6+)."),
 	}
 	return listDatasource(datasourceSpec{
 		Description:  "Look up an IncidentRelay team.",
 		Endpoint:     "/api/teams?include_inactive=1",
 		Fields:       fields,
 		SearchFields: []string{"team_id", "group_id", "slug", "name"},
-		ReadFields:   []string{"group_id", "slug", "name", "description", "group_slug", "group_name"},
+		ReadFields:   []string{"group_id", "slug", "name", "description", "group_slug", "group_name", "classification_policy"},
 	})
 }
 
@@ -90,13 +91,14 @@ func datasourceUser() *schema.Resource {
 		optString("telegram_user_id", "Telegram user ID."),
 		optString("slack_user_id", "Slack user ID."),
 		optString("mattermost_user_id", "Mattermost user ID."),
+		computedString("max_user_id", "MAX user ID (IR 2.6+)."),
 	}
 	return listDatasource(datasourceSpec{
 		Description:  "Look up an IncidentRelay user visible to the current principal.",
 		Endpoint:     "/api/users?all=1",
 		Fields:       fields,
 		SearchFields: []string{"user_id", "username", "email"},
-		ReadFields:   []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id"},
+		ReadFields:   []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "max_user_id"},
 	})
 }
 
@@ -112,6 +114,7 @@ func datasourceChannel() *schema.Resource {
 		computedString("group_name", "Owner group name."),
 		computedString("team_name", "Owner team name."),
 		computedBool("enabled", "Whether the notification channel is enabled."),
+		computedInt("template_id", "Shared notification template ID, or zero when detached."),
 	}
 
 	dataSource := listDatasource(datasourceSpec{
@@ -119,7 +122,7 @@ func datasourceChannel() *schema.Resource {
 		Endpoint:     "/api/channels",
 		Fields:       fields,
 		SearchFields: []string{"channel_id", "group_id", "group_slug", "team_id", "team_slug", "name", "channel_type"},
-		ReadFields:   []string{"channel_id", "group_id", "group_slug", "group_name", "team_id", "team_slug", "team_name", "name", "channel_type", "enabled"},
+		ReadFields:   []string{"channel_id", "group_id", "group_slug", "group_name", "team_id", "team_slug", "team_name", "name", "channel_type", "enabled", "template_id"},
 	})
 
 	dataSource.Schema["channel_id"].ValidateFunc = validation.IntAtLeast(1)
@@ -287,6 +290,7 @@ func datasourceServiceMatchRule() *schema.Resource {
 		computedString("description", "Service match rule description."),
 		computedInt("matcher_preset_id", "Assigned matcher preset id."),
 		computedJSON("matchers_json", "matchers", "Matcher JSON evaluated against alerts."),
+		computedBool("match_all", "Whether the rule matches all alerts (IR 2.6+)."),
 		computedBool("enabled", "Whether the service match rule is enabled."),
 	}
 
@@ -301,7 +305,7 @@ func datasourceServiceMatchRule() *schema.Resource {
 		},
 		Fields:       fields,
 		SearchFields: []string{"match_rule_id", "team_id", "route_id", "service_id", "name"},
-		ReadFields:   []string{"match_rule_id", "team_id", "team_slug", "team_name", "route_id", "route_name", "service_id", "service_slug", "service_name", "position", "name", "description", "matcher_preset_id", "matchers_json", "enabled"},
+		ReadFields:   []string{"match_rule_id", "team_id", "team_slug", "team_name", "route_id", "route_name", "service_id", "service_slug", "service_name", "position", "name", "description", "matcher_preset_id", "matchers_json", "match_all", "enabled"},
 	})
 
 	scopeFields := []string{"team_id", "route_id", "service_id"}

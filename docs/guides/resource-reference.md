@@ -18,6 +18,7 @@ Orchestration follows its API limits: names up to 255 characters and
 descriptions up to 8192 characters.
 
 Change Integration names and Change source namespaces may contain up to 255 characters.
+Shared notification template names may contain up to 120 characters.
 
 ## Identity And Access
 
@@ -35,7 +36,7 @@ Local IncidentRelay user managed through the admin API.
 
 - Required: `username`.
 - Optional: `display_name`, `email`, `phone`, `telegram_user_id`,
-  `slack_user_id`, `mattermost_user_id`, `password`, `active`, `is_admin`,
+  `slack_user_id`, `mattermost_user_id`, `max_user_id` (IR 2.6+), `password`, `active`, `is_admin`,
   `group_id`, `group_role`.
 - Computed: `active_group_id`, `active_group_slug`, `active_group_role`.
 - Sensitive: `password`.
@@ -85,7 +86,7 @@ team.
 On-call team owned by a group.
 
 - Required: `group_id`, `slug`, `name`.
-- Optional: `description`, `escalation_enabled`,
+- Optional: `description`, `classification_policy` (IR 2.6+), `escalation_enabled`,
   `escalation_after_reminders`, `active`.
 - Computed: `group_slug`, `group_name`.
 - Import: numeric team ID.
@@ -104,12 +105,23 @@ Membership of an existing group user in a team.
 Outbound notification channel.
 
 - Required: `team_id`, `name`, `channel_type`, `config_json`.
-- Optional: `enabled`.
+- Optional: `enabled`, `template_id` (IR 2.6+, `0` detaches).
 - JSON: `config_json`.
 - Sensitive: `config_json`.
 - Import: numeric channel ID.
 - IR 2.4 email recipient modes (`assignee`, `fallback`, `fixed`) are configured
   inside `config_json`; see the [channel guide](../resources/channel.md).
+
+### `incidentrelay_notification_template`
+
+Reusable Team notification content on IR 2.6+.
+
+- Required: `team_id`, `name`, and `body` for message templates or `body_json` for JSON templates.
+- Optional: `kind` (defaults to `message`), `subject`, `enabled`.
+- Computed: `version`, used for conflict checks on update/delete.
+- Replacement: `team_id`, `kind`.
+- Import: `team_id/template_id`.
+- See the [template guide](../resources/notification_template.md) for channel assignments and deletion order.
 
 ### `incidentrelay_route`
 
@@ -411,3 +423,9 @@ Technical service component inside a business service.
 - Computed: `service_name`, `service_slug`, `service_status`.
 - Import: numeric component ID. Keep `business_service_id` in configuration
   before import.
+
+## IR 2.6 configuration
+
+See the [IR 2.6 guide](incidentrelay-2.6.0.md) for shared
+[notification templates](../resources/notification_template.md), Team
+classification, MAX and personal channels, match-all rules and Jira dependencies.

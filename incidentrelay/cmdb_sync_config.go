@@ -20,7 +20,7 @@ func normalizeCMDBConfig(config map[string]interface{}) (string, error) {
 		"criticality_values":          map[string]interface{}{"Business Critical": "critical"},
 		"business_criticality_values": map[string]interface{}{},
 	})
-	for _, key := range []string{"base_url", "private_network_policy", "api_path", "query_parameter", "relationship_side", "relationship_attribute"} {
+	for _, key := range []string{"base_url", "private_network_policy", "api_path", "query_parameter", "relationship_side", "relationship_attribute", "dependency_attribute"} {
 		if value, ok := config[key].(string); ok {
 			config[key] = strings.TrimSpace(value)
 		}

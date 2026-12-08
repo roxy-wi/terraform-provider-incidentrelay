@@ -23,3 +23,9 @@ terraform import incidentrelay_team.platform 10
 
 See [resource reference](../guides/resource-reference.md#incidentrelay_team)
 for all arguments and attributes.
+
+## Classification (IR 2.6+)
+
+`classification_policy` optionally manages `off`, `optional`, or
+`required_before_manual_close`. Omit it to preserve the policy configured in IR.
+The effective policy is exported by the resource and Team data source.

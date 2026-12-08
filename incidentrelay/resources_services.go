@@ -74,37 +74,59 @@ func resourceServiceMatchRule() *schema.Resource {
 		reqString("name", "Rule name."),
 		optString("description", "Optional rule description."),
 		optInt("matcher_preset_id", "Optional matcher preset id."),
-		{Name: "matchers_json", APIName: "matchers", Kind: kindJSON, Optional: true, Description: "Matcher JSON evaluated against alerts."},
+		optJSONDefault("matchers_json", "matchers", "{}", "Matcher JSON evaluated against alerts."),
+		{Name: "match_all", Kind: kindBool, Optional: true, Computed: true, Description: "Match all alerts without conditions (IR 2.6+). Cannot be combined with matchers or a preset."},
 		optBoolDefault("enabled", true, "Whether the rule is enabled."),
 		computedString("route_name", "Route name."),
 		computedString("service_name", "Service name."),
 	}
 	resource := crudResource(resourceSpec{
-		Description:  "IncidentRelay service match rule.",
-		Fields:       fields,
+		Description: "IncidentRelay service match rule.",
+		Fields:      fields,
+		PayloadHook: func(d *schema.ResourceData, payload map[string]interface{}) {
+			configuredFieldsPayload("match_all")(d, payload)
+			if d.Get("matchers_json") == "" {
+				payload["matchers"] = map[string]interface{}{}
+			}
+		},
 		CreatePath:   fieldCreatePath("/api/services/%d/match-rules", "service_id"),
 		ReadListPath: fieldListPath("/api/services/%d/match-rules", "service_id"),
 		UpdatePath:   idPath("/api/services/match-rules/%s"),
 		DeletePath:   idPath("/api/services/match-rules/%s"),
-		CreateFields: []string{"team_id", "service_id", "route_id", "position", "name", "description", "matcher_preset_id", "matchers_json", "enabled"},
-		UpdateFields: []string{"team_id", "service_id", "route_id", "position", "name", "description", "matcher_preset_id", "matchers_json", "enabled"},
+		CreateFields: []string{"team_id", "service_id", "route_id", "position", "name", "description", "matcher_preset_id", "matchers_json", "match_all", "enabled"},
+		UpdateFields: []string{"team_id", "service_id", "route_id", "position", "name", "description", "matcher_preset_id", "matchers_json", "match_all", "enabled"},
 	})
 	resource.Schema["matcher_preset_id"].ValidateFunc = validation.IntAtLeast(1)
 	resource.CustomizeDiff = func(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
 		if !diff.NewValueKnown("matcher_preset_id") || !diff.NewValueKnown("matchers_json") {
 			return nil
 		}
-		if _, ok := diff.GetOk("matcher_preset_id"); ok {
-			return nil
+		if !diff.NewValueKnown("match_all") {
+			raw := diff.GetRawConfig()
+			if raw.IsKnown() && !raw.IsNull() && !raw.GetAttr("match_all").IsNull() {
+				return nil
+			}
 		}
+		_, preset := diff.GetOk("matcher_preset_id")
 
-		matchers, err := jsonStringToValue(diff.Get("matchers_json").(string))
+		rawMatchers := diff.Get("matchers_json").(string)
+		if rawMatchers == "" {
+			rawMatchers = "{}"
+		}
+		matchers, err := jsonStringToValue(rawMatchers)
 		if err != nil {
 			return fmt.Errorf("parse matchers_json: %w", err)
 		}
 		matcherObject, ok := matchers.(map[string]interface{})
-		if !ok || len(matcherObject) == 0 {
-			return fmt.Errorf("at least one of matcher_preset_id or a non-empty matchers_json object is required")
+		if !ok {
+			return fmt.Errorf("matchers_json must be an object")
+		}
+		all := diff.Get("match_all").(bool)
+		if all && (preset || len(matcherObject) > 0) {
+			return fmt.Errorf("match_all cannot be combined with matcher_preset_id or matchers_json")
+		}
+		if !all && !preset && len(matcherObject) == 0 {
+			return fmt.Errorf("at least one of matcher_preset_id, a non-empty matchers_json object, or match_all=true is required")
 		}
 		return nil
 	}

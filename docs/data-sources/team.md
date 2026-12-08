@@ -37,3 +37,5 @@ more filters.
 - `description` (String) Team description.
 - `group_slug` (String) Owner group slug.
 - `group_name` (String) Owner group name.
+
+`classification_policy` exports the Team policy on IR 2.6+.

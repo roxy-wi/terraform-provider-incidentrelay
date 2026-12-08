@@ -62,3 +62,24 @@ terraform import incidentrelay_system_settings.installation 1
 ```
 
 Destroy removes the Terraform state binding and preserves the live settings.
+
+## Personal messenger channels (IR 2.6+)
+
+`personal_channels` is an optional block with `telegram`, `mattermost`, `slack`
+and `max` channel IDs. Each selection must be an enabled bot channel of that type.
+Only explicitly configured messengers are managed. Removing a field preserves
+its server value; set it to `0` to clear the selection. An empty block manages
+no selections. Omitting the block leaves all selections under UX control.
+
+```hcl
+resource "incidentrelay_system_settings" "installation" {
+  personal_channels {
+    max = incidentrelay_channel.max.id
+  }
+}
+```
+
+These settings use the same administrator and `system-settings` scopes as the
+other settings. The resource and data source expose a single-element list,
+e.g. `personal_channels[0].max`. Unselected messengers have value `0`.
+On older servers the list is empty; configuring the block requires IR 2.6+.

@@ -59,6 +59,13 @@ The acceptance matrix exercises five IR versions in seven jobs:
   current-duty settings, default normalization, source-type replacement plans,
   pending approval, stale-revision deletion and both explicit deletion modes.
   External preview/apply execution remains in IR UX.
+- IR 2.6.0 builds the final source tag `v2.6.0` with JWT and scoped personal tokens.
+
+IR 2.6 tests cover shared template import and stale-plan conflicts, template
+attachment/detachment, MAX, generated Mattermost callback secrets, classification,
+match-all rules, label actions and personal channel selection. Existing CMDB
+tests also verify default-only drift on 2.6. JWT and personal token jobs use the
+final `v2.6.0` source tag. Unit tests cover partial ownership and error paths.
 
 The 2.4-specific tests skip on older servers. On IR 2.4+, they cover OpenSearch
 and Kibana routes; legacy, assignee, fallback and fixed email configurations;
@@ -95,7 +102,7 @@ username/password to bootstrap and revoke the test tokens. Terraform CLI then
 receives only the issued token. Preview/apply of external directory data is
 performed separately in the IR UX.
 
-The release workflow runs on semver tags such as `v0.11.0`. It builds
+The release workflow runs on semver tags such as `v0.12.0`. It builds
 Registry-compatible zip assets, attaches the Terraform Registry manifest,
 generates SHA256 checksums, and signs the checksum file with GPG.
 
@@ -103,7 +110,7 @@ generates SHA256 checksums, and signs the checksum file with GPG.
 
 1. Ensure CI is green on `main`.
 2. Update documentation and examples for new resources or fields.
-3. Create the next semver tag, for example `v0.11.0`.
+3. Create the next semver tag, for example `v0.12.0`.
 4. Push the tag.
 5. Verify GitHub Release assets:
    - platform zip files

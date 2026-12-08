@@ -128,6 +128,9 @@ func suppressEquivalentSyncConfig(_ string, old, next string, _ *schema.Resource
 			// Compare server-added 2.5.2 defaults without sending unsupported keys
 			// in payloads to IR 2.5.1. Explicit non-default values still cause drift.
 			directoryDefaults(config, map[string]interface{}{"current_enabled": true, "retained_source_id": nil})
+		} else {
+			// Compare IR 2.6 defaults without sending unsupported keys to 2.5.2.
+			directoryDefaults(config, map[string]interface{}{"create_missing_teams": false, "dependency_attribute": nil})
 		}
 		result, err := json.Marshal(config)
 		return string(result), err

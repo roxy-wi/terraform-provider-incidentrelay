@@ -141,3 +141,11 @@ An archived source cannot be re-imported as an active source. To reconnect
 retained Directory data, create a new source with `config.retained_source_id`.
 Jira CMDB reconnects by external object ID for the same Group and Jira base URL
 after a reviewed preview/apply.
+
+## Jira CMDB additions in IR 2.6
+
+`config_json` accepts `create_missing_teams` (default `false`) and
+`dependency_attribute` (default `null`). The latter selects technical service
+dependencies separately from product links. Explicit values require IR 2.6+.
+Omitted defaults do not cause recurring plans and are not sent to IR 2.5.2.
+See the [IR 2.6 guide](../guides/incidentrelay-2.6.0.md).

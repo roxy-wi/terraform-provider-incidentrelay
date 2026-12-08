@@ -42,6 +42,23 @@ var systemSettings = []systemSetting{
 
 func systemSettingsSchema(writable bool) map[string]*schema.Schema {
 	fields := make(map[string]*schema.Schema, len(systemSettings))
+	personalFields := map[string]*schema.Schema{}
+	for _, name := range personalMessengers {
+		field := &schema.Schema{Type: schema.TypeInt, Optional: writable, Computed: true,
+			Description: "Enabled bot channel ID. Omit to preserve; 0 clears the selection."}
+		if writable {
+			field.ValidateFunc = validation.IntAtLeast(0)
+		}
+		personalFields[name] = field
+	}
+	fields["personal_channels"] = &schema.Schema{
+		Type: schema.TypeList, Optional: writable, Computed: true,
+		Elem:        &schema.Resource{Schema: personalFields},
+		Description: "IR 2.6+ personal messenger channel selection. Only explicitly configured messengers are managed.",
+	}
+	if writable {
+		fields["personal_channels"].MaxItems = 1
+	}
 	for _, f := range systemSettings {
 		attr := &schema.Schema{Type: f.kind, Optional: writable, Computed: true, Description: f.description}
 		if writable && f.kind == schema.TypeInt {
@@ -54,7 +71,7 @@ func systemSettingsSchema(writable bool) map[string]*schema.Schema {
 
 func resourceSystemSettings() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Manage installation-wide Change Intelligence settings. Requires a global administrator JWT or, on IR 2.5.1+, an unrestricted administrator personal API token with system-settings scopes.",
+		Description:   "Manage installation-wide Change Intelligence and personal messenger settings. Requires a global administrator JWT or an unrestricted administrator personal API token with system-settings scopes.",
 		Schema:        systemSettingsSchema(true),
 		CreateContext: writeSystemSettings,
 		ReadContext:   readSystemSettings,
@@ -89,7 +106,7 @@ func resourceSystemSettings() *schema.Resource {
 
 func datasourceSystemSettings() *schema.Resource {
 	return &schema.Resource{
-		Description: "Read installation-wide Change Intelligence settings using an administrator JWT or, on IR 2.5.1+, an unrestricted administrator personal token with system-settings:read.",
+		Description: "Read installation-wide Change Intelligence and personal messenger settings using an administrator JWT or, on IR 2.5.1+, an unrestricted administrator personal token with system-settings:read.",
 		Schema:      systemSettingsSchema(false),
 		ReadContext: readSystemSettings,
 	}
@@ -108,6 +125,9 @@ func writeSystemSettings(ctx context.Context, d *schema.ResourceData, meta inter
 				changes[f.name] = d.Get(f.name)
 			}
 		}
+	}
+	if personal := personalChannelsChanges(d); len(personal) > 0 {
+		changes["personal_channels"] = personal
 	}
 	if len(changes) == 0 {
 		return readSystemSettings(ctx, d, meta)
@@ -142,6 +162,11 @@ func fetchSystemSettings(ctx context.Context, d *schema.ResourceData, client *Cl
 			values[f.name] = v
 		}
 	}
+	personal, err := personalChannelsState(d, response["personal_channels"])
+	if err != nil {
+		return diag.FromErr(err)
+	}
+	values["personal_channels"] = personal
 	for name, v := range values {
 		if err := d.Set(name, v); err != nil {
 			return diag.FromErr(err)

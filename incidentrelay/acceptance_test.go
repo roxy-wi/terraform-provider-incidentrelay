@@ -1803,6 +1803,11 @@ output "service_id" {
 		t.Run("ir252", func(t *testing.T) {
 			testAcc252CLI(t, config, workDir, terraformEnv, terraformPath)
 		})
+		if testAccSupportsVersion(t, config, 2, 6) {
+			t.Run("ir260", func(t *testing.T) {
+				testAcc260CLI(t, config, workDir, terraformEnv, terraformPath)
+			})
+		}
 	}
 }
 

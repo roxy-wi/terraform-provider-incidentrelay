@@ -127,3 +127,20 @@ terraform import incidentrelay_channel.email 20
 
 See [JSON fields guide](../guides/json-fields.md) and
 [resource reference](../guides/resource-reference.md#incidentrelay_channel).
+
+## Shared templates and MAX (IR 2.6+)
+
+Set `template_id` to a [notification template](notification_template.md) from
+the same Team. Omit it to preserve an existing UX assignment; set `0` to detach.
+JSON templates require a webhook channel. Message templates support all types.
+
+MAX uses `channel_type = "max"` and
+`config_json = jsonencode({ bot_token = var.max_bot_token, chat_id = var.max_chat_id })`.
+The chat ID is a nonzero signed
+numeric string without a leading zero, at most 19 digits. Tokens are masked
+by the API and preserved in Terraform state; protect the state backend.
+
+IR generates `callback_secret` for new Mattermost Bot API channels when omitted.
+The provider leaves that secret under server control without recurring drift.
+Explicit secret rotation and changes to other channel settings remain managed.
+When changing an imported Mattermost API URL, supply a new bot token.

@@ -17,6 +17,10 @@ Bearer tokens and username/password login.
 
 ## IncidentRelay Compatibility
 
+Provider v0.12.0 adds [IR 2.6.0 support](docs/guides/incidentrelay-2.6.0.md):
+Team classification, shared notification templates, MAX and personal channels,
+match-all rules, and fixes for CMDB and Mattermost configuration drift.
+
 Provider v0.11.0 adds IR 2.5.2 Jira CMDB sources, current-duty settings,
 sync schedule status and explicit source deletion modes. See the
 [IR 2.5.2 guide](docs/guides/incidentrelay-2.5.2.md) and
@@ -58,7 +62,7 @@ terraform {
   required_providers {
     incidentrelay = {
       source  = "roxy-wi/incidentrelay"
-      version = "~> 0.11"
+      version = "~> 0.12"
     }
   }
 }
@@ -127,6 +131,7 @@ IncidentRelay instance with a self-signed certificate.
 - `incidentrelay_sso_group_mapping`
 - `incidentrelay_team`
 - `incidentrelay_team_membership`
+- `incidentrelay_notification_template`
 - `incidentrelay_channel`
 - `incidentrelay_route`
 - `incidentrelay_rotation`
@@ -264,10 +269,10 @@ make test-acc
 ```
 
 GitHub Actions also includes an `Acceptance` workflow that starts
-IncidentRelay with Docker and runs this test layer against IR 2.3, 2.4, 2.5.0, 2.5.1 and 2.5.2.
+IncidentRelay with Docker and runs this test layer against IR 2.3, 2.4, 2.5.0, 2.5.1, 2.5.2 and 2.6.0.
 The IR 2.3 job tries the `2.3` image, with source tag `v2.3.0` as a fallback;
-the other jobs build source tags `v2.4.0`, `v2.5.0`, `v2.5.1` and `v2.5.2`.
-IR 2.5.1 and 2.5.2 are tested with JWT and scoped personal tokens. See the
+the other jobs build source tags `v2.4.0`, `v2.5.0`, `v2.5.1`, `v2.5.2` and `v2.6.0`.
+IR 2.5.1, 2.5.2 and 2.6.0 are tested with JWT and scoped personal tokens. See the
 [testing guide](docs/guides/testing-and-release.md) for details.
 
 ## Publishing to the Terraform Registry
@@ -288,8 +293,8 @@ Add the corresponding ASCII-armored public key in Terraform Registry settings fo
 the `roxy-wi` namespace. Then create and push a semver tag:
 
 ```sh
-git tag v0.11.0
-git push origin v0.11.0
+git tag v0.12.0
+git push origin v0.12.0
 ```
 
 After the GitHub release is published, use Terraform Registry's `Publish >

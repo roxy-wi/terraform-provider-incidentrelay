@@ -24,3 +24,7 @@ output "change_intake_enabled" {
 The data source exports the singleton ID `1`, both switches, and all twelve
 numeric limits and intervals. See the [settings table](../resources/system_settings.md#settings)
 for the attribute names, meanings and ranges.
+
+On IR 2.6+, `personal_channels` is a single-element list with `telegram`,
+`mattermost`, `slack` and `max` channel IDs, e.g. `personal_channels[0].max`.
+Unselected messengers have value `0`. Older servers return an empty list.

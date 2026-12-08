@@ -29,6 +29,7 @@ func TestProviderInternalValidate(t *testing.T) {
 		"incidentrelay_sso_group_mapping",
 		"incidentrelay_team",
 		"incidentrelay_channel",
+		"incidentrelay_notification_template",
 		"incidentrelay_route",
 		"incidentrelay_rotation_override",
 		"incidentrelay_priority_policy",
@@ -87,6 +88,10 @@ func TestCommonFieldLengthValidation(t *testing.T) {
 	checked := 0
 	for resourceName, resource := range Provider().ResourcesMap {
 		for fieldName, expectation := range expectations {
+			if resourceName == "incidentrelay_notification_template" && fieldName == "name" {
+				expectation.allowed = strings.Repeat("n", 120)
+				expectation.invalid = strings.Repeat("n", 121)
+			}
 			if resourceName == "incidentrelay_event_orchestration" || resourceName == "incidentrelay_orchestration_webhook_action" || resourceName == "incidentrelay_change_integration" || resourceName == "incidentrelay_directory_sync_source" {
 				continue
 			}

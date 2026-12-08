@@ -130,3 +130,11 @@ terraform import incidentrelay_event_orchestration.production 91
 
 After import, configure `group_id` and review the imported published rules
 before applying changes.
+
+## Ownership from labels (IR 2.6+)
+
+Actions in `rules_json` may use `{ type = "set_team", label_key = "owner_team" }`
+and `{ type = "set_service", label_key = "owner_service" }`. Do not combine
+`label_key` with a static ID for the same action. Team lookup tries display name
+then slug; service lookup uses a slug within the selected Team. Put the Team
+action before the Service action. See the [IR 2.6 example](../../examples/incidentrelay-2.6.0/main.tf).

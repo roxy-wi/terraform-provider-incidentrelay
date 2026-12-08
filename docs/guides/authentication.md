@@ -185,3 +185,12 @@ jobs:
 - Do not commit `.tfvars` files containing secrets.
 - Use sensitive Terraform variables for tokens and passwords.
 - Rotate tokens used by CI separately from human user credentials.
+
+## IR 2.6 notification configuration
+
+Shared notification templates and channel template assignments use
+`channels:read` and `channels:write`, plus Team access. Classification policies
+use `teams:read/write`; MAX contacts use the existing user administration
+permissions. Personal channel selection requires an unrestricted global admin
+token with `system-settings:read` and `system-settings:write`. MAX bot tokens
+belong in channel `config_json`, separately from the IR provider token.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 - 2026-12-08
+
+- Support IR 2.6 Team classification policies, explicit service match-all rules, MAX user contacts and personal messenger channel selection.
+- Manage shared notification templates, including scoped import, version-checked updates/deletion and channel attachment/detachment.
+- Fix recurring Terraform changes caused by CMDB 2.6 defaults and automatically generated Mattermost callback secrets; preserve real configuration drift.
+- Document label-based orchestration routing, Jira CMDB team creation and service dependencies, and add an IR 2.6 example.
+- Extend acceptance CI with JWT and personal token coverage for IR 2.6.0 while retaining earlier release jobs.
+
 ## 0.11.0 - 2026-11-22
 
 - Support Jira Assets/Insight CMDB configuration through `incidentrelay_directory_sync_source`, including field selection, ownership mappings, relationships and server defaults.

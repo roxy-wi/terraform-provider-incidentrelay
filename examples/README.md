@@ -37,3 +37,5 @@ Set credentials with environment variables:
 export INCIDENTRELAY_BASE_URL="https://incidentrelay.example.com"
 export INCIDENTRELAY_TOKEN="..."
 ```
+
+- [incidentrelay-2.6.0](incidentrelay-2.6.0/main.tf) covers classification, shared templates, MAX, personal channels, match-all, label routing and Jira dependencies. Requires provider v0.12.0+ and IR 2.6.0+.

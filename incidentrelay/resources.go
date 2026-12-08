@@ -1,7 +1,9 @@
 package incidentrelay
 
 import (
+	"context"
 	"fmt"
+	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -37,6 +39,7 @@ func resourceAdminUser() *schema.Resource {
 		optString("telegram_user_id", "Telegram user ID."),
 		optString("slack_user_id", "Slack user ID."),
 		optString("mattermost_user_id", "Mattermost user ID."),
+		{Name: "max_user_id", Kind: kindString, Optional: true, Computed: true, Description: "MAX user ID (IR 2.6+). Omit to preserve; use an empty string to clear."},
 		optSensitiveString("password", "Initial or replacement password. Omit on update to keep the current password."),
 		optBoolDefault("active", true, "Whether the user is active."),
 		optBoolDefault("is_admin", false, "Whether the user is a global admin."),
@@ -46,16 +49,31 @@ func resourceAdminUser() *schema.Resource {
 		computedString("active_group_slug", "Current active group slug."),
 		computedString("active_group_role", "Current active group role."),
 	}
-	return crudResource(resourceSpec{
+	resource := crudResource(resourceSpec{
 		Description:  "IncidentRelay local admin-managed user.",
 		Fields:       fields,
+		PayloadHook:  configuredFieldsPayload("max_user_id"),
 		CreatePath:   createPath("/api/admin/users"),
 		ReadPath:     idPath("/api/admin/users/%s"),
 		UpdatePath:   idPath("/api/admin/users/%s"),
 		DeletePath:   idPath("/api/admin/users/%s"),
-		CreateFields: []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "password", "active", "is_admin", "group_id", "group_role"},
-		UpdateFields: []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "password", "active", "is_admin", "group_id", "group_role"},
+		CreateFields: []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "max_user_id", "password", "active", "is_admin", "group_id", "group_role"},
+		UpdateFields: []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "max_user_id", "password", "active", "is_admin", "group_id", "group_role"},
 	})
+	resource.Schema["max_user_id"].ValidateFunc = validation.StringMatch(regexp.MustCompile(`^([1-9][0-9]{0,18})?$`), "must be a positive MAX user ID or empty to clear")
+	resource.CustomizeDiff = func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+		raw := d.GetRawConfig()
+		if !raw.IsKnown() || raw.IsNull() {
+			return nil
+		}
+		value := raw.GetAttr("max_user_id")
+		if value.IsKnown() && !value.IsNull() && value.AsString() == "" {
+			// SDK legacy computed-string handling otherwise treats "" as unset.
+			return d.SetNew("max_user_id", "")
+		}
+		return nil
+	}
+	return resource
 }
 
 func resourceGroupMembership() *schema.Resource {
@@ -85,22 +103,26 @@ func resourceTeam() *schema.Resource {
 		reqString("slug", "Stable team slug."),
 		reqString("name", "Human-readable team name."),
 		optString("description", "Optional team description."),
+		{Name: "classification_policy", Kind: kindString, Optional: true, Computed: true, Description: "IR 2.6+: off, optional, or required_before_manual_close. Omit to preserve the server policy."},
 		optBoolDefault("escalation_enabled", true, "Enable simple team escalation."),
 		optIntDefault("escalation_after_reminders", 2, "Reminder count before simple team escalation."),
 		optBoolDefault("active", true, "Whether the team is active."),
 		computedString("group_slug", "Owner group slug."),
 		computedString("group_name", "Owner group name."),
 	}
-	return crudResource(resourceSpec{
+	resource := crudResource(resourceSpec{
 		Description:  "IncidentRelay on-call team.",
 		Fields:       fields,
+		PayloadHook:  configuredFieldsPayload("classification_policy"),
 		CreatePath:   createPath("/api/teams"),
 		ReadPath:     idPath("/api/teams/%s"),
 		UpdatePath:   idPath("/api/teams/%s"),
 		DeletePath:   idPath("/api/teams/%s"),
-		CreateFields: []string{"group_id", "slug", "name", "description", "escalation_enabled", "escalation_after_reminders", "active"},
-		UpdateFields: []string{"group_id", "slug", "name", "description", "escalation_enabled", "escalation_after_reminders", "active"},
+		CreateFields: []string{"group_id", "slug", "name", "description", "classification_policy", "escalation_enabled", "escalation_after_reminders", "active"},
+		UpdateFields: []string{"group_id", "slug", "name", "description", "classification_policy", "escalation_enabled", "escalation_after_reminders", "active"},
 	})
+	resource.Schema["classification_policy"].ValidateFunc = validation.StringInSlice([]string{"off", "optional", "required_before_manual_close"}, false)
+	return resource
 }
 
 func resourceTeamMembership() *schema.Resource {
@@ -128,7 +150,8 @@ func resourceChannel() *schema.Resource {
 	fields := []fieldDef{
 		reqInt("team_id", "Owner team id."),
 		reqString("name", "Channel name."),
-		reqString("channel_type", "Channel type: email, slack, lark, mattermost, telegram, discord, teams, or webhook."),
+		{Name: "template_id", Kind: kindInt, Optional: true, Computed: true, Description: "Shared notification template ID (IR 2.6+). Omit to preserve; use 0 to detach."},
+		reqString("channel_type", "Channel type: email, slack, lark, mattermost, telegram, max, discord, teams, or webhook."),
 		reqSensitiveJSON("config_json", "config", "Sensitive channel-specific JSON configuration."),
 		optBoolDefault("enabled", true, "Whether the channel is enabled."),
 	}
@@ -139,11 +162,13 @@ func resourceChannel() *schema.Resource {
 		ReadPath:     idPath("/api/channels/%s"),
 		UpdatePath:   idPath("/api/channels/%s"),
 		DeletePath:   idPath("/api/channels/%s"),
-		CreateFields: []string{"team_id", "name", "channel_type", "config_json", "enabled"},
-		UpdateFields: []string{"team_id", "name", "channel_type", "config_json", "enabled"},
+		CreateFields: []string{"team_id", "name", "channel_type", "config_json", "enabled", "template_id"},
+		UpdateFields: []string{"team_id", "name", "channel_type", "config_json", "enabled", "template_id"},
 		ResponseHook: channelResponseHook,
+		PayloadHook:  configuredFieldsPayload("template_id"),
 	})
-	resource.Schema["config_json"].DiffSuppressFunc = suppressEquivalentEmailConfig
+	resource.Schema["template_id"].ValidateFunc = validation.IntAtLeast(0)
+	resource.Schema["config_json"].DiffSuppressFunc = suppressEquivalentChannelConfig
 	resource.Schema["config_json"].DiffSuppressOnRefresh = true
 	return resource
 }

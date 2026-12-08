@@ -54,3 +54,5 @@ If the selected scope returns more than one matching rule, add
 - `matcher_preset_id` (Number) Matcher preset ID, or `0` when unset.
 - `matchers_json` (String) Local matcher object encoded as JSON.
 - `enabled` (Boolean) Whether the rule is enabled.
+
+`match_all` exports whether the rule explicitly matches every alert on IR 2.6+.
