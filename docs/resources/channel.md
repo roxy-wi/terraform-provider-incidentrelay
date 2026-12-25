@@ -144,3 +144,13 @@ IR generates `callback_secret` for new Mattermost Bot API channels when omitted.
 The provider leaves that secret under server control without recurring drift.
 Explicit secret rotation and changes to other channel settings remain managed.
 When changing an imported Mattermost API URL, supply a new bot token.
+
+## MAX ChatOps on IR 2.7+
+
+Omit `connection_mode` for polling, or select `"webhook"` and provide a
+`webhook_secret` of 32–256 ASCII letters, digits, underscores or hyphens.
+Remove the secret when switching back to polling. Optional
+`actions_enabled`, `comments_enabled` and `polling_enabled` are JSON booleans.
+Keep credentials in sensitive variables and protect the state file.
+Server-added polling defaults do not cause recurring updates.
+See the [webhook example](../../examples/incidentrelay-2.7.0/main.tf).

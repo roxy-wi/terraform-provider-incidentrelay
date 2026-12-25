@@ -29,3 +29,6 @@ more filters.
 - `name` (String) Group name.
 - `description` (String) Group description.
 - `active` (Boolean) Whether the group is active.
+
+- `default_interface_style` (String) Group style ID on IR 2.7+.
+- `coordinator_role_id` (Number) Configured coordinator duty ID, or zero if unset on IR 2.7+.

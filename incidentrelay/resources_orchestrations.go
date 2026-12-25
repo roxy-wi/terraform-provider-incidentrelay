@@ -22,7 +22,7 @@ func resourceEventOrchestration() *schema.Resource {
 		optString("description", "Optional event orchestration description."),
 		optStringDefault("scope", "global", "Orchestration scope: global or service."),
 		optInt("service_id", "Service id for a service-scoped orchestration."),
-		optStringDefault("compatibility_mode", "legacy", "Runtime compatibility mode: legacy, hybrid, or orchestration."),
+		{Name: "compatibility_mode", Kind: kindString, Optional: true, Computed: true, Description: "Runtime compatibility mode: legacy, hybrid, or orchestration. Omit to use the server default on create and preserve the existing mode on update."},
 		optJSONDefault("rules_json", "rules", "[]", "Ordered event orchestration rule tree JSON array."),
 		optString("publish_comment", "Optional comment recorded on draft and published versions."),
 		optBoolDefault("confirm_catch_all_drop", false, "Confirm publication of a catch-all drop rule."),
@@ -193,6 +193,14 @@ func eventOrchestrationCreate(ctx context.Context, d *schema.ResourceData, m int
 	if err := setIDFromResponse(d, response); err != nil {
 		return diag.FromErr(err)
 	}
+	// Preserve the server's choice across the subsequent runtime PATCH.
+	if _, configured := d.GetOk("compatibility_mode"); !configured {
+		if mode, ok := response["compatibility_mode"].(string); ok {
+			if err := d.Set("compatibility_mode", mode); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+	}
 	if err := saveAndPublishEventOrchestration(ctx, client, d); err != nil {
 		return diag.FromErr(err)
 	}
@@ -295,9 +303,9 @@ func saveAndPublishEventOrchestration(ctx context.Context, client *Client, d *sc
 }
 
 func setEventOrchestrationRuntime(ctx context.Context, client *Client, d *schema.ResourceData) error {
-	payload := map[string]interface{}{
-		"mode":               d.Get("mode").(string),
-		"compatibility_mode": d.Get("compatibility_mode").(string),
+	payload := map[string]interface{}{"mode": d.Get("mode")}
+	if mode, ok := d.GetOk("compatibility_mode"); ok {
+		payload["compatibility_mode"] = mode
 	}
 	return client.Do(ctx, http.MethodPatch, fmt.Sprintf("/api/event-orchestrations/%s/runtime", d.Id()), payload, nil)
 }

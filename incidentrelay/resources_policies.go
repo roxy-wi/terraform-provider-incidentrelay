@@ -169,12 +169,12 @@ func resourceEscalationPolicyRule() *schema.Resource {
 		reqIntForceNew("policy_id", "Parent escalation policy id."),
 		reqInt("position", "Rule order inside the policy."),
 		reqInt("delay_seconds", "Delay before moving to the next rule."),
-		reqString("target_type", "Escalation target type: rotation or user."),
-		reqInt("target_id", "Rotation id when target_type=rotation, user id when target_type=user."),
+		reqString("target_type", "Escalation target type: rotation, user or on_call_role (IR 2.7+)."),
+		reqInt("target_id", "ID of the rotation, user or team on-call role."),
 		optBoolDefault("enabled", true, "Whether the rule is enabled."),
 		computedString("target_name", "Human-readable target name."),
 	}
-	return crudResource(resourceSpec{
+	resource := crudResource(resourceSpec{
 		Description:   "IncidentRelay escalation policy rule.",
 		Fields:        fields,
 		CreatePath:    fieldCreatePath("/api/escalation-policies/%d/rules", "policy_id"),
@@ -185,6 +185,9 @@ func resourceEscalationPolicyRule() *schema.Resource {
 		CreateFields:  []string{"position", "delay_seconds", "target_type", "target_id", "enabled"},
 		UpdateFields:  []string{"position", "delay_seconds", "target_type", "target_id", "enabled"},
 	})
+	resource.Schema["target_type"].ValidateFunc = validation.StringInSlice([]string{"rotation", "user", "on_call_role"}, false)
+	resource.Schema["target_id"].ValidateFunc = validation.IntAtLeast(1)
+	return resource
 }
 
 func resourceNotificationPolicy() *schema.Resource {

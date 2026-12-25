@@ -53,3 +53,7 @@ lookups return an error.
 - `timezone` (String) Rotation timezone.
 - `enabled` (Boolean) Whether the rotation is enabled.
 - `current_oncall` (String) Current on-call username, when available.
+
+On IR 2.7+ the rotation also exports `on_call_role` (duty slug) and
+`on_call_role_name` (display name). See [current coverage](on_call_current.md)
+and [upcoming coverage](on_call_next.md) for all users covering a duty.

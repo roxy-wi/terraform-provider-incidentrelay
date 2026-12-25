@@ -65,3 +65,9 @@ terraform import incidentrelay_notification_template.alerts 12/34
 ```
 
 Import retrieves content and version. Include matching content in HCL before apply.
+
+## Labeled links on IR 2.7+
+
+Message bodies accept labeled links. For example, include
+`[Runbook]({{ annotations.runbook_url | default('') }})` in the body.
+IR renders the link for the selected notification channel.

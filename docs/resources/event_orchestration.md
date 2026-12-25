@@ -67,7 +67,7 @@ resource "incidentrelay_event_orchestration" "production" {
 - `service_id` (Number, Optional) Required for `service` scope and forbidden
   for `global` scope.
 - `compatibility_mode` (String, Optional) `legacy`, `hybrid`, or
-  `orchestration`. Defaults to `legacy`.
+  `orchestration`. Omit for the server default on create (`hybrid` on IR 2.7, `legacy` on earlier releases) and to preserve the existing mode on update.
 - `rules_json` (String, Optional) Ordered orchestration rule-tree JSON array.
   Defaults to `[]`.
 - `publish_comment` (String, Optional) Comment recorded on the draft and
@@ -138,3 +138,22 @@ and `{ type = "set_service", label_key = "owner_service" }`. Do not combine
 `label_key` with a static ID for the same action. Team lookup tries display name
 then slug; service lookup uses a slug within the selected Team. Put the Team
 action before the Service action. See the [IR 2.6 example](../../examples/incidentrelay-2.6.0/main.tf).
+
+## Incident automation on IR 2.7+
+
+The provider preserves actions and nested triggers in `rules_json`. Use
+`set_coordinator` with `coordinator_role_id`, `set_alert_group_classification`
+with `classification`, `declare_incident`, `create_incident_draft`,
+`attach_to_open_incident` or `assign_incident_participant` with `role` and
+optional `on_call_role_id`. Numeric role IDs in JSON must be numbers.
+
+An action runs immediately unless a supported trigger is supplied. For example,
+use `{ type = "declare_incident", trigger = { type = "escalation", level = 1 } }`
+for the first escalation. A duration trigger uses elapsed episode seconds.
+Give a participant assignment and its declaration or draft the same trigger.
+See the [scheduled draft example](../../examples/incidentrelay-2.7.0/main.tf).
+The scheduler executes the action. Terraform only publishes the definition.
+
+Existing orchestrations retain their mode on provider upgrade. To run active
+rules created under the earlier `legacy` default, set `compatibility_mode`
+to `"hybrid"` or `"orchestration"` after reviewing the shadow results.

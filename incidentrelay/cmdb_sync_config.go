@@ -3,13 +3,25 @@ package incidentrelay
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 )
 
 // Match CmdbConfig and CatalogSelection defaults from IR 2.5.2. Directory
 // defaults must never leak into this separate API configuration contract.
 func normalizeCMDBConfig(config map[string]interface{}) (string, error) {
+	if value := config["directory_source_id"]; value != nil {
+		if id, ok := value.(float64); !ok || id < 1 || math.Trunc(id) != id {
+			return "", fmt.Errorf("directory_source_id must be a positive integer or null")
+		}
+	}
+	if value := config["coordinator_team_attribute"]; value != nil {
+		if attribute, ok := value.(string); !ok || utf8.RuneCountInString(attribute) > 255 {
+			return "", fmt.Errorf("coordinator_team_attribute must be a string of up to 255 characters or null")
+		}
+	}
 	directoryDefaults(config, map[string]interface{}{
 		"private_network_policy": "deny", "verify_tls": true,
 		"timeout_seconds": 30, "interval_seconds": 3600,
@@ -20,7 +32,7 @@ func normalizeCMDBConfig(config map[string]interface{}) (string, error) {
 		"criticality_values":          map[string]interface{}{"Business Critical": "critical"},
 		"business_criticality_values": map[string]interface{}{},
 	})
-	for _, key := range []string{"base_url", "private_network_policy", "api_path", "query_parameter", "relationship_side", "relationship_attribute", "dependency_attribute"} {
+	for _, key := range []string{"base_url", "private_network_policy", "api_path", "query_parameter", "relationship_side", "relationship_attribute", "dependency_attribute", "coordinator_team_attribute"} {
 		if value, ok := config[key].(string); ok {
 			config[key] = strings.TrimSpace(value)
 		}

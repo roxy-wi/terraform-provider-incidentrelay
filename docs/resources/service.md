@@ -52,3 +52,10 @@ terraform import incidentrelay_service.api 70
 
 See [JSON fields guide](../guides/json-fields.md) and
 [resource reference](../guides/resource-reference.md#incidentrelay_service).
+
+## Incident coordinator on IR 2.7+
+
+Set `coordinator_role_id` to an on-call role ID in an active team in this
+group. For example, use `coordinator_role_id = incidentrelay_on_call_role.lead.id`.
+Omit the field to preserve the current configuration. Set `0` to clear the
+override so the group default can apply.

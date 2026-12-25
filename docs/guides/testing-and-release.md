@@ -37,7 +37,7 @@ locally built provider binary through Terraform's development override
 mechanism. That test covers `terraform validate`, `import`, `apply`,
 idempotent `plan -detailed-exitcode`, and `destroy`.
 
-The acceptance matrix exercises five IR versions in seven jobs:
+The acceptance matrix exercises seven IR versions in eleven jobs.
 
 - IR 2.3 first pulls `ghcr.io/roxy-wi/incidentrelay:2.3` anonymously, then retries
   with GHCR authentication and falls back to building source tag `v2.3.0`.
@@ -60,6 +60,11 @@ The acceptance matrix exercises five IR versions in seven jobs:
   pending approval, stale-revision deletion and both explicit deletion modes.
   External preview/apply execution remains in IR UX.
 - IR 2.6.0 builds the final source tag `v2.6.0` with JWT and scoped personal tokens.
+- IR 2.7.0 builds the final source tag `v2.7.0` with JWT and scoped personal tokens.
+  The `ir270` CLI scenario applies the [published example](../../examples/incidentrelay-2.7.0/main.tf),
+  imports the custom duty and group assignment, checks coverage and server defaults,
+  changes the assignment, clears overrides and requires empty follow-up plans.
+  Earlier scenarios also run on 2.7 to detect drift in older configurations.
 
 IR 2.6 tests cover shared template import and stale-plan conflicts, template
 attachment/detachment, MAX, generated Mattermost callback secrets, classification,
@@ -102,7 +107,7 @@ username/password to bootstrap and revoke the test tokens. Terraform CLI then
 receives only the issued token. Preview/apply of external directory data is
 performed separately in the IR UX.
 
-The release workflow runs on semver tags such as `v0.12.0`. It builds
+The release workflow runs on semver tags such as `v0.13.0`. It builds
 Registry-compatible zip assets, attaches the Terraform Registry manifest,
 generates SHA256 checksums, and signs the checksum file with GPG.
 
@@ -110,7 +115,7 @@ generates SHA256 checksums, and signs the checksum file with GPG.
 
 1. Ensure CI is green on `main`.
 2. Update documentation and examples for new resources or fields.
-3. Create the next semver tag, for example `v0.12.0`.
+3. Create the next semver tag, for example `v0.13.0`.
 4. Push the tag.
 5. Verify GitHub Release assets:
    - platform zip files

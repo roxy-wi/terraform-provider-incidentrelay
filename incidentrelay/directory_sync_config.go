@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -44,7 +45,7 @@ func normalizeDirectoryConfig(raw string) (string, error) {
 		"current_fields": map[string]interface{}{}, "team_matches": map[string]interface{}{},
 	}
 	directoryDefaults(config, defaults)
-	for _, key := range []string{"base_url", "private_network_policy", "membership_authority", "member_role", "responsible_role", "group_role", "user_fetch", "current_fetch", "team_filter"} {
+	for _, key := range []string{"base_url", "private_network_policy", "membership_authority", "member_role", "responsible_role", "group_role", "user_fetch", "current_fetch", "team_filter", "member_source", "batch_team_path", "batch_shifts_path", "source_leader_path"} {
 		if value, ok := config[key].(string); ok {
 			config[key] = strings.TrimSpace(value)
 		}
@@ -57,6 +58,9 @@ func normalizeDirectoryConfig(raw string) (string, error) {
 	operations, ok := config["operations"].(map[string]interface{})
 	if !ok || operations["teams"] == nil || operations["shifts"] == nil {
 		return "", fmt.Errorf("config_json requires operations.teams and operations.shifts")
+	}
+	if err := validateDirectoryMembership(config, operations); err != nil {
+		return "", err
 	}
 	for name, value := range operations {
 		operation, ok := value.(map[string]interface{})
@@ -86,10 +90,20 @@ func normalizeDirectoryConfig(raw string) (string, error) {
 			}
 		}
 	}
-	for _, key := range []string{"members", "schedules", "replacements", "responsible"} {
+	for _, key := range []string{"members", "schedules", "replacements", "responsible", "source_members"} {
+		if _, exists := config[key]; key == "source_members" && !exists {
+			continue
+		}
 		collection, ok := config[key].(map[string]interface{})
 		if !ok && key != "responsible" {
 			return "", fmt.Errorf("config_json requires %s as an object", key)
+		}
+		if key == "source_members" {
+			_, hasPath := collection["path"].(string)
+			_, hasFields := collection["fields"].(map[string]interface{})
+			if !hasPath || !hasFields {
+				return "", fmt.Errorf("source_members requires a string path and a fields object")
+			}
 		}
 		if path, ok := collection["path"].(string); ok {
 			collection["path"] = strings.TrimSpace(path)
@@ -102,6 +116,61 @@ func normalizeDirectoryConfig(raw string) (string, error) {
 	}
 	result, err := json.Marshal(config)
 	return string(result), err
+}
+
+func validateDirectoryMembership(config, operations map[string]interface{}) error {
+	for _, key := range []string{"batch_team_path", "batch_shifts_path", "source_leader_path"} {
+		if value, exists := config[key]; exists {
+			if _, ok := value.(string); !ok {
+				return fmt.Errorf("%s must be a string", key)
+			}
+		}
+	}
+	for _, key := range []string{"team_source_fields", "rotation_fields"} {
+		if value, exists := config[key]; exists {
+			if _, ok := value.(map[string]interface{}); !ok {
+				return fmt.Errorf("%s must be an object", key)
+			}
+		}
+	}
+	if source, exists := config["member_source"]; exists {
+		switch source {
+		case "source":
+			if operations["source_members"] == nil {
+				return fmt.Errorf("member_source=source requires operations.source_members")
+			}
+		case "shifts", "roster":
+		default:
+			return fmt.Errorf("member_source must be roster, source or shifts")
+		}
+	}
+	if value, exists := config["shift_batch_size"]; exists {
+		size, ok := value.(float64)
+		if !ok || size < 0 || size > 500 || math.Trunc(size) != size {
+			return fmt.Errorf("shift_batch_size must be an integer from 0 to 500")
+		}
+		if size > 0 && operations["batch_shifts"] == nil {
+			return fmt.Errorf("positive shift_batch_size requires operations.batch_shifts")
+		}
+	}
+	if value, exists := config["use_rotation_names"]; exists {
+		if _, ok := value.(bool); !ok {
+			return fmt.Errorf("use_rotation_names must be a JSON boolean")
+		}
+	}
+	if value, exists := config["rotation_roles"]; exists {
+		roles, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("rotation_roles must map external rotation IDs to role slugs")
+		}
+		for id, value := range roles {
+			slug, ok := value.(string)
+			if strings.TrimSpace(id) == "" || utf8.RuneCountInString(id) > 255 || !ok || !roleSlugPattern.MatchString(slug) {
+				return fmt.Errorf("rotation_roles requires nonblank IDs of up to 255 characters and valid role slugs")
+			}
+		}
+	}
+	return nil
 }
 
 func syncConfigType(raw string) string {
@@ -124,13 +193,27 @@ func suppressEquivalentSyncConfig(_ string, old, next string, _ *schema.Resource
 		if err := json.Unmarshal([]byte(normalized), &config); err != nil {
 			return "", err
 		}
+		// Compare later server defaults here only. Older IR versions reject
+		// unknown keys in a write, and explicit non-default changes must plan.
 		if syncConfigType(normalized) == "directory" {
-			// Compare server-added 2.5.2 defaults without sending unsupported keys
-			// in payloads to IR 2.5.1. Explicit non-default values still cause drift.
-			directoryDefaults(config, map[string]interface{}{"current_enabled": true, "retained_source_id": nil})
+			directoryDefaults(config, map[string]interface{}{
+				"current_enabled": true, "retained_source_id": nil,
+				"member_source": "roster", "use_rotation_names": false, "rotation_roles": map[string]string{},
+				"shift_batch_size": 0, "batch_team_path": "scopeUuid", "batch_shifts_path": "shifts",
+				"team_source_fields": map[string]string{"id": "source.id", "type": "source.type"},
+				"rotation_fields":    map[string]string{"id": "rotationUuid", "name": "rotationName"},
+				"source_leader_path": "leader",
+				"source_members": map[string]interface{}{
+					"path": "members", "fields": map[string]string{
+						"id": "employeeUuid", "username": "username", "name": "displayName", "inactive": "inactive",
+					},
+				},
+			})
 		} else {
-			// Compare IR 2.6 defaults without sending unsupported keys to 2.5.2.
-			directoryDefaults(config, map[string]interface{}{"create_missing_teams": false, "dependency_attribute": nil})
+			directoryDefaults(config, map[string]interface{}{
+				"create_missing_teams": false, "dependency_attribute": nil,
+				"coordinator_team_attribute": nil, "directory_source_id": nil,
+			})
 		}
 		result, err := json.Marshal(config)
 		return string(result), err

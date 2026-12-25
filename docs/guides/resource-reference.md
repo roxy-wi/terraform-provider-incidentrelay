@@ -18,7 +18,8 @@ Orchestration follows its API limits: names up to 255 characters and
 descriptions up to 8192 characters.
 
 Change Integration names and Change source namespaces may contain up to 255 characters.
-Shared notification template names may contain up to 120 characters.
+Shared notification template and on-call role names may contain up to 120 characters.
+Role slugs may contain up to 64 characters.
 
 ## Identity And Access
 
@@ -27,8 +28,14 @@ Shared notification template names may contain up to 120 characters.
 Access boundary for teams and users.
 
 - Required: `slug`, `name`.
-- Optional: `description`, `active`.
-- Import: numeric group ID.
+- Optional arguments include `description`, `active` and `default_interface_style` (IR 2.7+).
+- `coordinator_role_id` reports the group default on IR 2.7+.
+- Import using the numeric group ID.
+
+### `incidentrelay_group_coordinator`
+
+Set `group_id` and `coordinator_role_id` to assign a default duty to an existing
+group. Import by group ID. See [group coordinators](../resources/group_coordinator.md).
 
 ### `incidentrelay_admin_user`
 
@@ -142,6 +149,7 @@ Incoming alert route.
 - IncidentRelay 2.3 supports `new_relic`, `nagios`, `azure_monitor`, and
   `cloud_ru` in addition to the earlier route sources.
 - IncidentRelay 2.4 adds `opensearch` and `kibana`.
+- Use `yandex_monium` for events forwarded by a Yandex Cloud Function on IR 2.7+.
 - Use `google_cloud_monitoring` with IR 2.5 builds that include the Google Cloud Monitoring webhook.
 
 ## Change Intelligence (IR 2.5+)
@@ -193,9 +201,15 @@ Reusable encrypted webhook action for orchestration rules.
 
 ## Rotations
 
+### `incidentrelay_on_call_role`
+
+Manage a custom duty with `team_id`, `slug` and `name`. Import by role ID.
+See [team duties](../resources/on_call_role.md) and [coverage](../data-sources/on_call_current.md).
+
 ### `incidentrelay_rotation`
 
-On-call rotation.
+Set `on_call_role` to a team duty slug on IR 2.7+. The resource also exports
+`on_call_role_name`.
 
 - Required: `team_id`, `name`, `start_at`.
 - Optional: `description`, `rotation_type`, `interval_value`, `interval_unit`,
@@ -247,7 +261,7 @@ Escalation policy owned by a team.
 
 ### `incidentrelay_escalation_policy_rule`
 
-Rule inside an escalation policy.
+Rule inside an escalation policy. On IR 2.7+ use `target_type = "on_call_role"` with the numeric team duty ID.
 
 - Required: `policy_id`, `position`, `delay_seconds`, `target_type`,
   `target_id`.
@@ -298,7 +312,8 @@ Rule inside an incident priority policy.
 
 ### `incidentrelay_service`
 
-Technical service in the service catalog.
+Technical service in the service catalog. On IR 2.7+ use `coordinator_role_id`
+to select a duty in the group. Set `0` to clear the override.
 
 - Required: `team_id`, `slug`, `name`.
 - Optional: `description`, `service_type`, `environment`, `criticality`,

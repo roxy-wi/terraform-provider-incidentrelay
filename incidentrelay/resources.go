@@ -16,18 +16,24 @@ func resourceGroup() *schema.Resource {
 		reqString("slug", "Stable group slug."),
 		reqString("name", "Human-readable group name."),
 		optString("description", "Optional group description."),
+		{Name: "default_interface_style", Kind: kindString, Optional: true, Computed: true, Description: "Installed interface style (IR 2.7+). Omit to preserve or set an empty string to clear."},
+		computedInt("coordinator_role_id", "Configured group coordinator role managed by incidentrelay_group_coordinator (IR 2.7+)."),
 		optBoolDefault("active", true, "Whether the group is active."),
 	}
-	return crudResource(resourceSpec{
+	resource := crudResource(resourceSpec{
+		PayloadHook:  configuredFieldsPayload("default_interface_style"),
 		Description:  "IncidentRelay access group.",
 		Fields:       fields,
 		CreatePath:   createPath("/api/groups"),
 		ReadListPath: createPath("/api/groups"),
 		UpdatePath:   idPath("/api/groups/%s"),
 		DeletePath:   idPath("/api/groups/%s"),
-		CreateFields: []string{"slug", "name", "description", "active"},
-		UpdateFields: []string{"slug", "name", "description", "active"},
+		CreateFields: []string{"slug", "name", "description", "active", "default_interface_style"},
+		UpdateFields: []string{"slug", "name", "description", "active", "default_interface_style"},
 	})
+	resource.Schema["default_interface_style"].ValidateFunc = validation.StringMatch(regexp.MustCompile(`^([a-z][a-z0-9-]{0,31})?$`), "must be an installed style ID or empty to clear")
+	resource.CustomizeDiff = allowEmptyStringClear("default_interface_style")
+	return resource
 }
 
 func resourceAdminUser() *schema.Resource {
@@ -61,19 +67,23 @@ func resourceAdminUser() *schema.Resource {
 		UpdateFields: []string{"username", "display_name", "email", "phone", "telegram_user_id", "slack_user_id", "mattermost_user_id", "max_user_id", "password", "active", "is_admin", "group_id", "group_role"},
 	})
 	resource.Schema["max_user_id"].ValidateFunc = validation.StringMatch(regexp.MustCompile(`^([1-9][0-9]{0,18})?$`), "must be a positive MAX user ID or empty to clear")
-	resource.CustomizeDiff = func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	resource.CustomizeDiff = allowEmptyStringClear("max_user_id")
+	return resource
+}
+
+func allowEmptyStringClear(field string) schema.CustomizeDiffFunc {
+	return func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 		raw := d.GetRawConfig()
 		if !raw.IsKnown() || raw.IsNull() {
 			return nil
 		}
-		value := raw.GetAttr("max_user_id")
+		value := raw.GetAttr(field)
 		if value.IsKnown() && !value.IsNull() && value.AsString() == "" {
 			// SDK legacy computed-string handling otherwise treats "" as unset.
-			return d.SetNew("max_user_id", "")
+			return d.SetNew(field, "")
 		}
 		return nil
 	}
-	return resource
 }
 
 func resourceGroupMembership() *schema.Resource {
@@ -168,6 +178,7 @@ func resourceChannel() *schema.Resource {
 		PayloadHook:  configuredFieldsPayload("template_id"),
 	})
 	resource.Schema["template_id"].ValidateFunc = validation.IntAtLeast(0)
+	resource.CustomizeDiff = validateMaxChannel
 	resource.Schema["config_json"].DiffSuppressFunc = suppressEquivalentChannelConfig
 	resource.Schema["config_json"].DiffSuppressOnRefresh = true
 	return resource
@@ -199,7 +210,7 @@ func resourceRoute() *schema.Resource {
 	fields := []fieldDef{
 		reqInt("team_id", "Owner team id."),
 		reqString("name", "Route name."),
-		reqString("source", "Incoming alert source: alertmanager, aws_sns, azure_monitor, cloud_ru, datadog, google_cloud_monitoring, grafana, kibana, opensearch, new_relic, nagios, zabbix, webhook, sentry, librenms, rmon, uptime_kuma, or heartbeat."),
+		reqString("source", "Incoming alert source: alertmanager, aws_sns, azure_monitor, cloud_ru, datadog, google_cloud_monitoring, grafana, kibana, opensearch, new_relic, nagios, zabbix, webhook, sentry, librenms, rmon, uptime_kuma, yandex_monium, or heartbeat."),
 		optInt("rotation_id", "Rotation id used by this route."),
 		optInt("service_id", "Default service id for this route."),
 		optInt("escalation_policy_id", "Escalation policy id used by this route."),
@@ -233,7 +244,7 @@ func resourceRoute() *schema.Resource {
 		"alertmanager", "aws_sns", "azure_monitor", "cloud_ru", "datadog", "grafana",
 		"google_cloud_monitoring", "kibana", "opensearch",
 		"new_relic", "nagios", "zabbix", "webhook", "sentry", "librenms", "rmon",
-		"uptime_kuma", "heartbeat",
+		"uptime_kuma", "yandex_monium", "heartbeat",
 	}, false)
 	resource.Schema["matcher_preset_id"].ValidateFunc = validation.IntAtLeast(1)
 	return resource
@@ -305,6 +316,8 @@ func resourceRotation() *schema.Resource {
 	fields := []fieldDef{
 		reqInt("team_id", "Owner team id."),
 		reqString("name", "Rotation name."),
+		{Name: "on_call_role", Kind: kindString, Optional: true, Computed: true, Description: "Team duty slug (IR 2.7+). Omit to preserve. New rotations default to primary."},
+		computedString("on_call_role_name", "Display name of the assigned duty."),
 		optString("description", "Optional rotation description."),
 		reqString("start_at", "Rotation start datetime."),
 		optStringDefault("rotation_type", "daily", "Rotation type: daily, weekly, or custom."),
@@ -318,16 +331,19 @@ func resourceRotation() *schema.Resource {
 		optBoolDefault("enabled", true, "Whether the rotation is enabled."),
 		optBoolDefault("add_team_members", true, "On create, add all active team members to the default layer."),
 	}
-	return crudResource(resourceSpec{
+	resource := crudResource(resourceSpec{
+		PayloadHook:  configuredFieldsPayload("on_call_role"),
 		Description:  "IncidentRelay on-call rotation.",
 		Fields:       fields,
 		CreatePath:   createPath("/api/rotations"),
 		ReadPath:     idPath("/api/rotations/%s"),
 		UpdatePath:   idPath("/api/rotations/%s"),
 		DeletePath:   idPath("/api/rotations/%s"),
-		CreateFields: []string{"team_id", "name", "description", "start_at", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "duration_seconds", "reminder_interval_seconds", "enabled", "add_team_members"},
-		UpdateFields: []string{"team_id", "name", "description", "start_at", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "duration_seconds", "reminder_interval_seconds", "enabled"},
+		CreateFields: []string{"team_id", "on_call_role", "name", "description", "start_at", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "duration_seconds", "reminder_interval_seconds", "enabled", "add_team_members"},
+		UpdateFields: []string{"team_id", "on_call_role", "name", "description", "start_at", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "duration_seconds", "reminder_interval_seconds", "enabled"},
 	})
+	resource.Schema["on_call_role"].ValidateFunc = validateRoleSlug
+	return resource
 }
 
 func resourceRotationLayer() *schema.Resource {

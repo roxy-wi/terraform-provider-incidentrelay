@@ -126,3 +126,18 @@ terraform import incidentrelay_route.alertmanager 30
 
 See [JSON fields guide](../guides/json-fields.md) and
 [resource reference](../guides/resource-reference.md#incidentrelay_route).
+
+## Yandex Monium and Slack payloads on IR 2.7+
+
+Use `source = "yandex_monium"` for a Yandex Cloud Function that sends
+normalized events to `POST /api/integrations/yandex-monium` with the route
+intake token as a Bearer token. The function supplies `title`, `external_id`,
+`fingerprint` (`monium:` followed by 64 lowercase hexadecimal digits),
+`status` and `severity`. No provider-specific integration configuration is
+required. See the [complete route example](../../examples/incidentrelay-2.7.0/main.tf).
+
+Use the existing `webhook` source for Slack Incoming Webhook messages.
+Prefer Bearer authentication. For URL-only senders IR accepts
+`POST /api/integrations/webhook/ROUTE_TOKEN`. Protect the entire URL as a
+secret and keep it out of outputs and logs. A route token is separate from
+the provider's personal API token.

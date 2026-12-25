@@ -1,8 +1,11 @@
 package incidentrelay
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -10,18 +13,63 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+var maxSecretPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{32,256}$`)
+
+func validateMaxChannel(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Get("channel_type") != "max" || !d.NewValueKnown("config_json") {
+		return nil
+	}
+	var config map[string]interface{}
+	if err := json.Unmarshal([]byte(d.Get("config_json").(string)), &config); err != nil || config == nil {
+		return fmt.Errorf("MAX config_json must be an object")
+	}
+	for _, name := range []string{"actions_enabled", "comments_enabled", "polling_enabled"} {
+		if value, exists := config[name]; exists {
+			if _, ok := value.(bool); !ok {
+				return fmt.Errorf("MAX %s must be a boolean", name)
+			}
+		}
+	}
+	mode, exists := config["connection_mode"]
+	if !exists || mode == "polling" {
+		if _, set := config["webhook_secret"]; set {
+			return fmt.Errorf("MAX webhook_secret requires connection_mode=webhook")
+		}
+		return nil
+	}
+	if mode != "webhook" {
+		return fmt.Errorf("MAX connection_mode must be polling or webhook")
+	}
+	secret, _ := config["webhook_secret"].(string)
+	if !maxSecretPattern.MatchString(secret) {
+		return fmt.Errorf("MAX webhook_secret requires 32 to 256 letters, digits, underscores or hyphens")
+	}
+	return nil
+}
+
 func suppressEquivalentChannelConfig(key, old, next string, d *schema.ResourceData) bool {
 	if d.Get("channel_type") == "email" {
 		return suppressEquivalentEmailConfig(key, old, next, d)
 	}
 	oldType, newType := d.GetChange("channel_type")
-	if d.Get("channel_type") != "mattermost" || (oldType != "" && oldType != newType) {
+	channelType := d.Get("channel_type")
+	if (channelType != "mattermost" && channelType != "max") || (oldType != "" && oldType != newType) {
 		return false
 	}
 	var before, after map[string]interface{}
 	if json.Unmarshal([]byte(old), &before) != nil || before == nil ||
 		json.Unmarshal([]byte(next), &after) != nil || after == nil {
 		return false
+	}
+	if channelType == "max" {
+		// IR 2.7 adds polling on read. Compare both directions for refresh
+		// and planning, leaving webhook mode and all secrets significant.
+		for _, config := range []map[string]interface{}{before, after} {
+			if config["connection_mode"] == "polling" {
+				delete(config, "connection_mode")
+			}
+		}
+		return reflect.DeepEqual(before, after)
 	}
 	// Ignore a generated, unreadable callback secret only when HCL leaves it
 	// to IR. Explicit credentials and all other changes must still cause drift.

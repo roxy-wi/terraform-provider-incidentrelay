@@ -149,3 +149,24 @@ after a reviewed preview/apply.
 dependencies separately from product links. Explicit values require IR 2.6+.
 Omitted defaults do not cause recurring plans and are not sent to IR 2.5.2.
 See the [IR 2.6 guide](../guides/incidentrelay-2.6.0.md).
+
+## Directory and Jira mappings on IR 2.7+
+
+Configure these options inside `config_json`. The [complete example](../../examples/incidentrelay-2.7.0/main.tf)
+shows both sources with scheduling disabled.
+
+| Directory option | Behavior |
+| --- | --- |
+| `member_source` | `roster` by default, `shifts` for participants or `source` for upstream membership. The latter requires `operations.source_members`. |
+| `source_members`, `source_leader_path`, `team_source_fields` | Map the member collection, leader path and upstream team identity. |
+| `use_rotation_names`, `rotation_fields` | Use upstream names and map rotation ID and name fields. |
+| `rotation_roles` | Map external rotation IDs to existing role slugs in each destination team. |
+| `shift_batch_size` | Use 0 for per-team shifts or 1–500 with `operations.batch_shifts`. Keep the required `teams` and `shifts` operations. |
+| `batch_team_path`, `batch_shifts_path` | Extract team IDs and shifts from batch responses. Defaults are `scopeUuid` and `shifts`. |
+
+For Jira Assets, `directory_source_id` references a directory in the same
+group. Use `tonumber(incidentrelay_directory_sync_source.roster.id)` in
+`jsonencode`. Explicit `team_matches` take precedence. Set
+`coordinator_team_attribute` to the Jira reference attribute for the
+coordinator team. Both fields default to null. Server defaults alone do
+not trigger revisions. Use the IR UI to preview and approve import changes.

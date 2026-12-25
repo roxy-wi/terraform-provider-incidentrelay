@@ -19,6 +19,8 @@ func TestProviderInternalValidate(t *testing.T) {
 	}
 
 	for _, name := range []string{
+		"incidentrelay_group_coordinator",
+		"incidentrelay_on_call_role",
 		"incidentrelay_group",
 		"incidentrelay_admin_user",
 		"incidentrelay_change_integration",
@@ -47,6 +49,9 @@ func TestProviderInternalValidate(t *testing.T) {
 
 	for _, name := range []string{
 		"incidentrelay_version",
+		"incidentrelay_on_call_role",
+		"incidentrelay_on_call_current",
+		"incidentrelay_on_call_next",
 		"incidentrelay_group",
 		"incidentrelay_team",
 		"incidentrelay_user",
@@ -88,7 +93,11 @@ func TestCommonFieldLengthValidation(t *testing.T) {
 	checked := 0
 	for resourceName, resource := range Provider().ResourcesMap {
 		for fieldName, expectation := range expectations {
-			if resourceName == "incidentrelay_notification_template" && fieldName == "name" {
+			if resourceName == "incidentrelay_on_call_role" && fieldName == "slug" {
+				expectation.allowed = strings.Repeat("s", 64)
+				expectation.invalid = strings.Repeat("s", 65)
+			}
+			if (resourceName == "incidentrelay_notification_template" || resourceName == "incidentrelay_on_call_role") && fieldName == "name" {
 				expectation.allowed = strings.Repeat("n", 120)
 				expectation.invalid = strings.Repeat("n", 121)
 			}

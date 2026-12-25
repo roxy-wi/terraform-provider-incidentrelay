@@ -51,3 +51,5 @@ settings. See [Service correlation rules](../resources/service.md#change-correla
 - `priority_policy_id` (Number) Assigned incident priority policy ID, or `0`
   when the service uses the team's default policy.
 - `priority_policy_name` (String) Assigned incident priority policy name.
+
+- `coordinator_role_id` (Number) Service coordinator duty ID on IR 2.7+, or zero when no override is configured.

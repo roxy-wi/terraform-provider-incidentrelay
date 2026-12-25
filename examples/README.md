@@ -39,3 +39,5 @@ export INCIDENTRELAY_TOKEN="..."
 ```
 
 - [incidentrelay-2.6.0](incidentrelay-2.6.0/main.tf) covers classification, shared templates, MAX, personal channels, match-all, label routing and Jira dependencies. Requires provider v0.12.0+ and IR 2.6.0+.
+
+- [incidentrelay-2.7.0](incidentrelay-2.7.0/main.tf) covers team duties, current and next coverage, coordinators, Monium, MAX ChatOps, scheduled incident drafts and directory-backed Jira team matching. Requires provider v0.13.0+ and IR 2.7.0+.

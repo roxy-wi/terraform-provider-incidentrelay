@@ -13,6 +13,7 @@ func resourceService() *schema.Resource {
 		reqInt("team_id", "Owner team id."),
 		reqString("slug", "Stable service slug."),
 		reqString("name", "Service name."),
+		{Name: "coordinator_role_id", Kind: kindInt, Optional: true, Computed: true, Description: "Coordinator duty ID in this group (IR 2.7+). Omit to preserve or set 0 to clear."},
 		optString("description", "Optional service description."),
 		optStringDefault("service_type", "other", "Service type."),
 		optStringDefault("environment", "production", "Service environment."),
@@ -47,21 +48,25 @@ func resourceService() *schema.Resource {
 		"team_id", "slug", "name", "description", "service_type", "environment", "criticality", "tier",
 		"status", "status_source", "status_message", "default_rotation_id", "default_escalation_policy_id",
 		"notification_policy_id", "priority_policy_id", "labels_json", "tags", "metadata_json",
-		"change_correlation_enabled", "change_correlation_exclusions_json",
+		"change_correlation_enabled", "change_correlation_exclusions_json", "coordinator_role_id",
 		"enabled", "public", "public_name", "public_description", "public_order",
 	}
 	resource := crudResource(resourceSpec{
-		Description:  "IncidentRelay service catalog service.",
-		Fields:       fields,
-		CreatePath:   createPath("/api/services"),
-		ReadPath:     idPath("/api/services/%s"),
-		UpdatePath:   idPath("/api/services/%s"),
-		DeletePath:   idPath("/api/services/%s"),
-		PayloadHook:  serviceCorrelationPayload,
+		Description: "IncidentRelay service catalog service.",
+		Fields:      fields,
+		CreatePath:  createPath("/api/services"),
+		ReadPath:    idPath("/api/services/%s"),
+		UpdatePath:  idPath("/api/services/%s"),
+		DeletePath:  idPath("/api/services/%s"),
+		PayloadHook: func(d *schema.ResourceData, payload map[string]interface{}) {
+			serviceCorrelationPayload(d, payload)
+			configuredFieldsPayload("coordinator_role_id")(d, payload)
+		},
 		CreateFields: writeFields,
 		UpdateFields: writeFields,
 	})
 	resource.Schema["change_correlation_exclusions_json"].ValidateFunc = validateCorrelationExclusions
+	resource.Schema["coordinator_role_id"].ValidateFunc = validation.IntAtLeast(0)
 	return resource
 }
 

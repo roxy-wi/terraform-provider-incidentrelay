@@ -26,3 +26,10 @@ terraform import incidentrelay_escalation_policy_rule.primary 51
 ```
 
 See [resource reference](../guides/resource-reference.md#incidentrelay_escalation_policy_rule).
+
+## Role targets on IR 2.7+
+
+Set `target_type = "on_call_role"` and use the numeric ID of a duty in the
+policy's team, for example `target_id = data.incidentrelay_on_call_role.backup.role_id`.
+IR selects the people covering that duty at escalation time. Existing
+`user` and `rotation` targets continue to use their respective IDs.

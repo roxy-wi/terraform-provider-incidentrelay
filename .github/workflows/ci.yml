@@ -26,3 +26,19 @@ jobs:
           terraform_version: 1.7.5
           terraform_wrapper: false
       - run: terraform fmt -check -recursive examples/incidentrelay-2.6.0
+      - run: terraform fmt -check -recursive examples/incidentrelay-2.7.0
+      - name: Validate IR 2.7 example with the local provider
+        working-directory: examples/incidentrelay-2.7.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/providers"
+          cp /tmp/terraform-provider-incidentrelay "$RUNNER_TEMP/providers/"
+          export TF_CLI_CONFIG_FILE="$RUNNER_TEMP/terraform.rc"
+          cat > "$TF_CLI_CONFIG_FILE" <<EOF
+          provider_installation {
+            dev_overrides {
+              "registry.terraform.io/roxy-wi/incidentrelay" = "$RUNNER_TEMP/providers"
+            }
+            direct {}
+          }
+          EOF
+          terraform validate -no-color

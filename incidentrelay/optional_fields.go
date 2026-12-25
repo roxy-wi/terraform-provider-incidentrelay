@@ -15,8 +15,8 @@ func configuredFieldsPayload(names ...string) func(*schema.ResourceData, map[str
 			value := d.Get(name)
 			// SDK legacy handling can replace an explicit empty computed string
 			// with its previous state value. RawConfig preserves the user's clear.
-			clearContact := name == "max_user_id" && raw.GetAttr(name).IsKnown() && raw.GetAttr(name).AsString() == ""
-			if (name == "template_id" && value == 0) || clearContact {
+			clearString := (name == "max_user_id" || name == "default_interface_style") && raw.GetAttr(name).IsKnown() && raw.GetAttr(name).AsString() == ""
+			if ((name == "template_id" || name == "coordinator_role_id") && value == 0) || clearString {
 				value = nil
 			}
 			payload[name] = value

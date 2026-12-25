@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 - 2026-12-25
+
+- Add custom on-call roles, group coordinator assignments and data sources for team roles and current or upcoming coverage in IR 2.7.
+- Support Yandex Monium routes, rotation duties, role-based escalation, group interface styles and service coordinator overrides.
+- Prevent recurring plans caused by Directory Sync, Jira Assets and MAX defaults. Validate member sources, batch shifts, role mappings, coordinator teams and MAX ChatOps configuration.
+- Follow the server default for new orchestrations and retain the current compatibility mode on updates. Cover incident drafts, role assignment and scheduled actions.
+- Add an IR 2.7 example and acceptance jobs for JWT and scoped personal tokens alongside earlier IR versions.
+
 ## 0.12.0 - 2026-12-08
 
 - Support IR 2.6 Team classification policies, explicit service match-all rules, MAX user contacts and personal messenger channel selection.

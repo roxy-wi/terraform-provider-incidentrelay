@@ -17,6 +17,11 @@ Bearer tokens and username/password login.
 
 ## IncidentRelay Compatibility
 
+Provider v0.13.0 adds [IR 2.7.0 support](docs/guides/incidentrelay-2.7.0.md).
+Manage team duties and coordinators, look up current and upcoming coverage,
+configure Yandex Monium, MAX ChatOps and directory mappings, and inherit the
+server default for new orchestrations. See the [complete example](examples/incidentrelay-2.7.0/main.tf).
+
 Provider v0.12.0 adds [IR 2.6.0 support](docs/guides/incidentrelay-2.6.0.md):
 Team classification, shared notification templates, MAX and personal channels,
 match-all rules, and fixes for CMDB and Mattermost configuration drift.
@@ -62,7 +67,7 @@ terraform {
   required_providers {
     incidentrelay = {
       source  = "roxy-wi/incidentrelay"
-      version = "~> 0.12"
+      version = "~> 0.13.0"
     }
   }
 }
@@ -125,6 +130,8 @@ IncidentRelay instance with a self-signed certificate.
 ## Supported Resources
 
 - `incidentrelay_group`
+- [`incidentrelay_group_coordinator`](docs/resources/group_coordinator.md)
+- [`incidentrelay_on_call_role`](docs/resources/on_call_role.md)
 - `incidentrelay_admin_user`
 - `incidentrelay_group_membership`
 - `incidentrelay_sso_provider`
@@ -166,6 +173,9 @@ IncidentRelay instance with a self-signed certificate.
 
 - `incidentrelay_system_settings`
 - `incidentrelay_version`
+- [`incidentrelay_on_call_role`](docs/data-sources/on_call_role.md)
+- [`incidentrelay_on_call_current`](docs/data-sources/on_call_current.md)
+- [`incidentrelay_on_call_next`](docs/data-sources/on_call_next.md)
 - `incidentrelay_group`
 - `incidentrelay_team`
 - `incidentrelay_user`
@@ -208,6 +218,7 @@ matchers_json = jsonencode({
 
 ## Examples
 
+- [IR 2.7 duties, Monium, MAX and synchronization](examples/incidentrelay-2.7.0/main.tf)
 - [Provider quickstart](examples/provider/example.tf)
 - [Authentication patterns](examples/authentication/main.tf)
 - [Core on-call setup](examples/core-oncall/main.tf)
@@ -269,10 +280,10 @@ make test-acc
 ```
 
 GitHub Actions also includes an `Acceptance` workflow that starts
-IncidentRelay with Docker and runs this test layer against IR 2.3, 2.4, 2.5.0, 2.5.1, 2.5.2 and 2.6.0.
+IncidentRelay with Docker and runs this test layer against IR 2.3, 2.4, 2.5.0, 2.5.1, 2.5.2, 2.6.0 and 2.7.0.
 The IR 2.3 job tries the `2.3` image, with source tag `v2.3.0` as a fallback;
-the other jobs build source tags `v2.4.0`, `v2.5.0`, `v2.5.1`, `v2.5.2` and `v2.6.0`.
-IR 2.5.1, 2.5.2 and 2.6.0 are tested with JWT and scoped personal tokens. See the
+the other jobs build source tags `v2.4.0`, `v2.5.0`, `v2.5.1`, `v2.5.2`, `v2.6.0` and `v2.7.0`.
+IR 2.5.1, 2.5.2, 2.6.0 and 2.7.0 are tested with JWT and scoped personal tokens. See the
 [testing guide](docs/guides/testing-and-release.md) for details.
 
 ## Publishing to the Terraform Registry
@@ -293,8 +304,8 @@ Add the corresponding ASCII-armored public key in Terraform Registry settings fo
 the `roxy-wi` namespace. Then create and push a semver tag:
 
 ```sh
-git tag v0.12.0
-git push origin v0.12.0
+git tag v0.13.0
+git push origin v0.13.0
 ```
 
 After the GitHub release is published, use Terraform Registry's `Publish >

@@ -12,6 +12,7 @@ on:
       - "examples/incidentrelay-2.5.1/**"
       - "examples/incidentrelay-2.5.2/**"
       - "examples/incidentrelay-2.6.0/**"
+      - "examples/incidentrelay-2.7.0/**"
   push:
     branches:
       - main
@@ -24,6 +25,7 @@ on:
       - "examples/incidentrelay-2.5.1/**"
       - "examples/incidentrelay-2.5.2/**"
       - "examples/incidentrelay-2.6.0/**"
+      - "examples/incidentrelay-2.7.0/**"
 
 permissions:
   contents: read
@@ -70,6 +72,14 @@ jobs:
           - version: "2.6.0"
             image: ""
             ref: v2.6.0
+            auth: personal
+          - version: "2.7.0"
+            image: ""
+            ref: v2.7.0
+            auth: jwt
+          - version: "2.7.0"
+            image: ""
+            ref: v2.7.0
             auth: personal
     env:
       INCIDENTRELAY_REMOTE_IMAGE: ${{ matrix.image }}

@@ -46,6 +46,8 @@ components, priority policy rules, and service child resources.
 | Resource | Import ID | Notes |
 | --- | --- | --- |
 | `incidentrelay_group` | Group ID | Reads from `/api/groups`. |
+| `incidentrelay_group_coordinator` | Group ID | The assignment must exist. |
+| `incidentrelay_on_call_role` | Role ID | Custom duties only. Use a data source for built-in duties. |
 | `incidentrelay_admin_user` | User ID | Password is not read back from the API. |
 | `incidentrelay_group_membership` | Membership ID | Configure `group_id` before import. |
 | `incidentrelay_sso_provider` | SSO provider ID | Secrets are not read back from the API. |

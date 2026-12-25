@@ -30,3 +30,12 @@ terraform import incidentrelay_rotation.primary 40
 
 See [resource reference](../guides/resource-reference.md#incidentrelay_rotation)
 for all arguments and attributes.
+
+## Team duties on IR 2.7+
+
+Set `on_call_role` to a duty slug from the rotation's team, for example
+`incidentrelay_on_call_role.lead.slug`. The resource exports the effective slug
+and `on_call_role_name`. Omit the argument to preserve an existing selection.
+New rotations and rotations moved to a different team default to `primary`
+when the slug is omitted. Set `"primary"` explicitly to reset a duty.
+Reassign custom duties before archiving rotations that reference them.

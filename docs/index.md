@@ -16,6 +16,11 @@ The provider communicates with the IncidentRelay HTTP API. Use token
 authentication for automation and username/password authentication for local
 development or bootstrap workflows.
 
+Provider v0.13.0 adds [IR 2.7.0 support](guides/incidentrelay-2.7.0.md).
+Manage team duties and coordinators, look up current and upcoming coverage,
+configure Yandex Monium, MAX ChatOps and directory mappings, and inherit the
+server default for new orchestrations. See the [complete example](../examples/incidentrelay-2.7.0/main.tf).
+
 Provider v0.12.0 adds [IR 2.6.0 support](guides/incidentrelay-2.6.0.md):
 Team classification, shared notification templates, MAX and personal channels,
 match-all rules, and fixes for CMDB and Mattermost configuration drift.
@@ -37,8 +42,8 @@ These features require provider v0.9.0 or later.
 
 Provider v0.8.0 adds IR 2.4 OpenSearch/Kibana routes, email
 recipient modes, and Event Orchestration AlertGroup reopen configuration.
-Acceptance CI covers IR 2.3, 2.4, 2.5.0, 2.5.1, 2.5.2 and 2.6.0,
-including personal tokens on 2.5.1, 2.5.2 and 2.6.0.
+Acceptance CI covers IR 2.3, 2.4, 2.5.0, 2.5.1, 2.5.2, 2.6.0 and 2.7.0,
+including personal tokens on 2.5.1, 2.5.2, 2.6.0 and 2.7.0.
 Earlier route sources, notification-policy filters,
 Slack/Feishu/Lark channels, and SSO configuration remain supported.
 
@@ -49,7 +54,7 @@ terraform {
   required_providers {
     incidentrelay = {
       source  = "roxy-wi/incidentrelay"
-      version = "~> 0.12"
+      version = "~> 0.13.0"
     }
   }
 }

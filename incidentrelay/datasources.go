@@ -50,6 +50,8 @@ func datasourceGroup() *schema.Resource {
 		optString("slug", "Group slug."),
 		optString("name", "Group name."),
 		optString("description", "Group description."),
+		computedString("default_interface_style", "Group default interface style (IR 2.7+)."),
+		computedInt("coordinator_role_id", "Configured group coordinator duty ID (IR 2.7+)."),
 		optBoolDefault("active", true, "Whether the group is active."),
 	}
 	return listDatasource(datasourceSpec{
@@ -57,7 +59,7 @@ func datasourceGroup() *schema.Resource {
 		Endpoint:     "/api/groups",
 		Fields:       fields,
 		SearchFields: []string{"group_id", "slug", "name"},
-		ReadFields:   []string{"slug", "name", "description", "active"},
+		ReadFields:   []string{"slug", "name", "description", "active", "default_interface_style", "coordinator_role_id"},
 	})
 }
 
@@ -138,6 +140,7 @@ func datasourceService() *schema.Resource {
 		optString("slug", "Service slug."),
 		optString("name", "Service name."),
 		optString("description", "Service description."),
+		computedInt("coordinator_role_id", "Configured service coordinator duty ID (IR 2.7+)."),
 		computedString("team_name", "Team name."),
 		computedString("team_slug", "Team slug."),
 		computedInt("group_id", "Owner group id."),
@@ -157,7 +160,7 @@ func datasourceService() *schema.Resource {
 		Endpoint:     "/api/services?include_disabled=1",
 		Fields:       fields,
 		SearchFields: []string{"service_id", "team_id", "slug", "name"},
-		ReadFields:   []string{"team_id", "slug", "name", "description", "team_name", "team_slug", "group_id", "default_rotation_id", "default_rotation_name", "default_escalation_policy_id", "default_escalation_policy_name", "notification_policy_id", "notification_policy_name", "priority_policy_id", "priority_policy_name", "change_correlation_enabled", "change_correlation_exclusions_json"},
+		ReadFields:   []string{"team_id", "slug", "name", "description", "team_name", "team_slug", "group_id", "default_rotation_id", "default_rotation_name", "default_escalation_policy_id", "default_escalation_policy_name", "notification_policy_id", "notification_policy_name", "priority_policy_id", "priority_policy_name", "change_correlation_enabled", "change_correlation_exclusions_json", "coordinator_role_id"},
 	})
 }
 
@@ -180,6 +183,8 @@ func datasourceRotation() *schema.Resource {
 		computedString("timezone", "Rotation timezone."),
 		computedBool("enabled", "Whether the rotation is enabled."),
 		computedString("current_oncall", "Current on-call username."),
+		computedString("on_call_role", "Team on-call role slug (IR 2.7+)."),
+		computedString("on_call_role_name", "Team on-call role name (IR 2.7+)."),
 	}
 
 	dataSource := listDatasource(datasourceSpec{
@@ -187,7 +192,7 @@ func datasourceRotation() *schema.Resource {
 		Endpoint:     "/api/rotations",
 		Fields:       fields,
 		SearchFields: []string{"rotation_id", "team_id", "team_slug", "name"},
-		ReadFields:   []string{"rotation_id", "team_id", "team_slug", "team_name", "name", "description", "start_at", "duration_seconds", "reminder_interval_seconds", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "enabled", "current_oncall"},
+		ReadFields:   []string{"rotation_id", "team_id", "team_slug", "team_name", "name", "description", "start_at", "duration_seconds", "reminder_interval_seconds", "rotation_type", "interval_value", "interval_unit", "handoff_time", "handoff_weekday", "timezone", "enabled", "current_oncall", "on_call_role", "on_call_role_name"},
 	})
 
 	dataSource.Schema["rotation_id"].ValidateFunc = validation.IntAtLeast(1)

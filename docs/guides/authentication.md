@@ -51,7 +51,10 @@ the matching `:write` scopes:
 | Teams and memberships | `teams:read`, `teams:write` |
 | Channels | `channels:read`, `channels:write` |
 | Routes | `routes:read`, `routes:write` |
-| Rotations and overrides | `rotations:read`, `rotations:write` |
+| Rotations, overrides and custom on-call roles | `rotations:read`, `rotations:write` |
+| Team role lookup and current or next duty coverage | `rotations:read` with access to the team and its on-call schedule |
+| Group coordinator assignments and group style | `groups:read`, `groups:write` |
+| Service coordinator overrides | `services:read`, `services:write` |
 | Escalation, notification, priority, and matcher policies | `policies:read`, `policies:write` |
 | Services and business services | `services:read`, `services:write` |
 | Silences and maintenance windows | `maintenance:read`, `maintenance:write` |
